@@ -1,0 +1,62 @@
+{
+  "name": "swagger-seed-codegen",
+  "version": "0.0.1",
+  "description": "Generate deterministic JSON seed data from an OpenAPI 3 or Swagger 2 document, and serve those files over HTTP.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "swagger-seed-codegen": "./dist/index.js"
+  },
+  "main": "./dist/api.js",
+  "types": "./dist/api.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/api.d.ts",
+      "import": "./dist/api.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "keywords": [
+    "openapi",
+    "swagger",
+    "codegen",
+    "mock",
+    "seed",
+    "json",
+    "database"
+  ],
+  "scripts": {
+    "generate": "tsx src/index.ts",
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc && tsc-alias",
+    "start": "node dist/index.js",
+    "test": "tsx --test test/**/*.test.ts",
+    "prepublishOnly": "npm test && npm run build",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.4",
+    "@types/express": "^5.0.6",
+    "@types/node": "^24.13.3",
+    "eslint": "^9.39.4",
+    "eslint-config-prettier": "^10.1.8",
+    "globals": "^17.4.0",
+    "prettier": "^3.8.1",
+    "tsc-alias": "^1.8.16",
+    "tsx": "^4.20.3",
+    "typescript": "~5.8.3",
+    "typescript-eslint": "^8.57.0"
+  },
+  "dependencies": {
+    "express": "^5.3.0"
+  }
+}

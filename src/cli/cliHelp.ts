@@ -1,0 +1,51 @@
+export class CliHelpError extends Error {
+  constructor() {
+    super('help')
+    this.name = 'CliHelpError'
+  }
+}
+
+export const cliHelpText = [
+  'swagger-seed-codegen — generate JSON seed data for a mock database from OpenAPI or Swagger',
+  '',
+  'Usage:',
+  '  swagger-seed-codegen [--config <file>] [--input <url-or-file>] [--out <dir>]',
+  '                       [--seed <n>] [--count <n>] [--serve] [--port <n>] [--check]',
+  '',
+  'Options:',
+  '  --config    JSON file with "input", "outDir", "seed", "count", and "counts".',
+  '              Default search: swagger-seed-codegen.config.json in this directory',
+  '              and its parents. Paths inside the file are relative to the file.',
+  '  --input     OpenAPI 3 or Swagger 2 JSON document. Overrides the config file.',
+  '              Required unless the config file sets "input".',
+  '  --out       Directory to write. Overrides the config file.',
+  '              Replaced on each run, except a .gitkeep file.',
+  '              Refuses the filesystem root, the home directory, the working',
+  '              directory, and any parent of those. Default: generated',
+  '  --seed      Integer from 0 to 4294967295. Same spec and seed rewrite the',
+  '              same bytes. Overrides the config file. Default: 1',
+  '  --count     Default rows per collection, from 0 to 10000. Overrides the',
+  '              config file. A "counts" entry or x-seed-count still wins.',
+  '              Default: 10',
+  '  --serve     After a successful write, serve each collection JSON file at',
+  '              GET /<name> on 127.0.0.1. "routes" replaces that map. The',
+  '              process keeps running. Cannot be combined with --check.',
+  '  --port      Port for the mock server, from 0 to 65535. 0 picks a free',
+  '              port. Overrides the config file. Default: 3000',
+  '  --check     Build the JSON in memory and compare it with the output',
+  '              directory. Exit 1 when a file is missing, different, or left',
+  '              over. Writes nothing. A root .gitkeep is ignored.',
+  '  -h, --help  Show this help',
+  '',
+  'A flag wins over the config file. "input" is required. "outDir" defaults to generated.',
+  '"seed" defaults to 1 and "count" defaults to 10. "serve" defaults to false and',
+  '"port" defaults to 3000. "routes" replaces the automatic mock paths. "--check"',
+  'is not a config-file field and cannot be combined with the mock server.',
+  '',
+  'Examples:',
+  '  swagger-seed-codegen --input ./openapi.json --out src/seeds --seed 1 --count 25',
+  '  swagger-seed-codegen --config ./swagger-seed-codegen.config.json',
+  '  swagger-seed-codegen --input ./openapi.json --out src/seeds --serve --port 4010',
+  '  swagger-seed-codegen --input ./openapi.json --out src/seeds --check',
+  '',
+].join('\n')
