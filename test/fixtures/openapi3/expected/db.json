@@ -1,0 +1,30 @@
+{
+  "categories": [
+    {
+      "id": 1,
+      "name": "Calm Sparrow",
+      "parentId": 2
+    },
+    {
+      "id": 2,
+      "name": "Amber Birch",
+      "parentId": 1
+    }
+  ],
+  "pets": [
+    {
+      "id": 1,
+      "name": "Bright Meadow",
+      "status": "available",
+      "categoryId": 2,
+      "email": "user1624@example.com"
+    },
+    {
+      "id": 2,
+      "name": "Calm Sparrow",
+      "status": "pending",
+      "categoryId": 1,
+      "email": "user3644@example.com"
+    }
+  ]
+}

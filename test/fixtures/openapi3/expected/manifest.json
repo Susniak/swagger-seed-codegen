@@ -1,0 +1,23 @@
+{
+  "generator": "swagger-seed-codegen",
+  "seed": 1,
+  "count": 2,
+  "openapi": "3.0.3",
+  "title": "Golden Shop",
+  "version": "1.2.0",
+  "source": "paths",
+  "collections": [
+    {
+      "name": "categories",
+      "schema": "Category",
+      "primaryKey": "id",
+      "count": 2
+    },
+    {
+      "name": "pets",
+      "schema": "Pet",
+      "primaryKey": "id",
+      "count": 2
+    }
+  ]
+}

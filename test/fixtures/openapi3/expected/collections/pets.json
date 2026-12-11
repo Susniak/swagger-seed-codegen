@@ -1,0 +1,16 @@
+[
+  {
+    "id": 1,
+    "name": "Bright Meadow",
+    "status": "available",
+    "categoryId": 2,
+    "email": "user1624@example.com"
+  },
+  {
+    "id": 2,
+    "name": "Calm Sparrow",
+    "status": "pending",
+    "categoryId": 1,
+    "email": "user3644@example.com"
+  }
+]

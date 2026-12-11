@@ -1,8 +1,16 @@
 {
   "name": "swagger-seed-codegen",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "Generate deterministic JSON seed data from an OpenAPI 3 or Swagger 2 document, and serve those files over HTTP.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Susniak/swagger-seed-codegen.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Susniak/swagger-seed-codegen/issues"
+  },
+  "homepage": "https://github.com/Susniak/swagger-seed-codegen#readme",
   "type": "module",
   "engines": {
     "node": ">=20"
@@ -45,7 +53,6 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.4",
-    "@types/express": "^5.0.6",
     "@types/node": "^24.13.3",
     "eslint": "^9.39.4",
     "eslint-config-prettier": "^10.1.8",
@@ -55,8 +62,5 @@
     "tsx": "^4.20.3",
     "typescript": "~5.8.3",
     "typescript-eslint": "^8.57.0"
-  },
-  "dependencies": {
-    "express": "^5.3.0"
   }
 }

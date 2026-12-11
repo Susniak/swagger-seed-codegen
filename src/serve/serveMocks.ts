@@ -1,8 +1,6 @@
 import { readFile } from 'node:fs/promises'
-import type { Server } from 'node:http'
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import path from 'node:path'
-
-import express, { type Request, type Response } from 'express'
 
 import { defaultServerPort, maxPort, minPort } from '@/config/defaultGeneratorConfig.js'
 import { loadMockRoutes } from '@/serve/loadMockRoutes.js'
@@ -40,13 +38,17 @@ export async function serveMocks(
   }
 
   const routes = await loadMockRoutes(outDir, options.routes)
-  const app = express()
-  app.disable('x-powered-by')
-  app.all(/.*/, (request, response, next) => {
-    void respondWithMock(request, response, routes).catch(next)
+  const server = createServer((request, response) => {
+    void respondWithMock(request, response, routes).catch(() => {
+      if (response.headersSent || response.writableEnded) {
+        response.end()
+        return
+      }
+      sendJson(response, 500, { error: 'Mock server failed' }, request.method ?? 'GET')
+    })
   })
 
-  const server = await listen(app, port)
+  await listen(server, port)
   const address = server.address()
   if (address === null || typeof address === 'string') {
     await closeServer(server)
@@ -70,8 +72,8 @@ export async function serveMocks(
 }
 
 async function respondWithMock(
-  request: Request,
-  response: Response,
+  request: IncomingMessage,
+  response: ServerResponse,
   routes: Map<string, string>,
 ): Promise<void> {
   response.setHeader('Access-Control-Allow-Origin', '*')
@@ -79,19 +81,21 @@ async function respondWithMock(
   response.setHeader('Access-Control-Allow-Headers', '*')
   response.setHeader('Cache-Control', 'no-store')
 
-  if (request.method === 'OPTIONS') {
-    response.status(204).end()
+  const method = request.method ?? 'GET'
+  if (method === 'OPTIONS') {
+    response.statusCode = 204
+    response.end()
     return
   }
-  if (request.method !== 'GET' && request.method !== 'HEAD') {
-    response.status(405).json({ error: 'Method not allowed' })
+  if (method !== 'GET' && method !== 'HEAD') {
+    sendJson(response, 405, { error: 'Method not allowed' }, method)
     return
   }
 
-  const route = matchMockRoute(request.path)
+  const route = matchMockRoute(requestPath(request))
   const file = route === undefined ? undefined : routes.get(route)
   if (file === undefined) {
-    response.status(404).json({ error: 'No mock for this route' })
+    sendJson(response, 404, { error: 'No mock for this route' }, method)
     return
   }
 
@@ -99,33 +103,54 @@ async function respondWithMock(
   try {
     body = await readFile(file)
   } catch {
-    response.status(404).json({ error: 'No mock for this route' })
+    sendJson(response, 404, { error: 'No mock for this route' }, method)
     return
   }
 
-  response.status(200)
+  response.statusCode = 200
   response.setHeader('Content-Type', 'application/json; charset=utf-8')
   response.setHeader('Content-Length', body.length)
-  if (request.method === 'HEAD') {
+  if (method === 'HEAD') {
     response.end()
     return
   }
   response.end(body)
 }
 
-function listen(app: ReturnType<typeof express>, port: number): Promise<Server> {
+/** Pathname without the query string. An unusable URL does not match a file. */
+function requestPath(request: IncomingMessage): string {
+  try {
+    return new URL(request.url ?? '/', 'http://127.0.0.1').pathname
+  } catch {
+    return '/'
+  }
+}
+
+function sendJson(response: ServerResponse, status: number, body: unknown, method: string): void {
+  const payload = Buffer.from(JSON.stringify(body))
+  response.statusCode = status
+  response.setHeader('Content-Type', 'application/json; charset=utf-8')
+  response.setHeader('Content-Length', payload.length)
+  if (method === 'HEAD') {
+    response.end()
+    return
+  }
+  response.end(payload)
+}
+
+function listen(server: Server, port: number): Promise<void> {
   return new Promise((resolve, reject) => {
-    const server = app.listen(port, '127.0.0.1')
     const onError = (error: Error) => {
       server.off('listening', onListening)
       reject(error)
     }
     const onListening = () => {
       server.off('error', onError)
-      resolve(server)
+      resolve()
     }
     server.once('error', onError)
     server.once('listening', onListening)
+    server.listen(port, '127.0.0.1')
   })
 }
 

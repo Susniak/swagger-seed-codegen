@@ -1,0 +1,17 @@
+{
+  "generator": "swagger-seed-codegen",
+  "seed": 1,
+  "count": 2,
+  "openapi": "2.0",
+  "title": "Golden Store",
+  "version": "2.0.0",
+  "source": "paths",
+  "collections": [
+    {
+      "name": "orders",
+      "schema": "Order",
+      "primaryKey": "id",
+      "count": 2
+    }
+  ]
+}
