@@ -2,6 +2,17 @@
 
 All notable changes to this package are documented in this file.
 
+## [0.0.4] - 2026-12-12
+
+### Fixed
+
+- Run `npm test` by passing `test/*.test.ts` directly. A shell that does not expand `**` no longer hands `tsx` the literal pattern, which made Ubuntu CI exit before any test ran.
+
+### Changed
+
+- CLI `--help` lists `serve`, `port`, and `routes` among the config-file fields.
+- State that log lines from `runGenerate` and `serveMocks` are not a stable contract.
+
 ## [0.0.3] - 2026-12-12
 
 ### Added

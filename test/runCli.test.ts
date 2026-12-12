@@ -48,7 +48,9 @@ describe('runCli', () => {
     }
     try {
       await runCli(['--help'])
-      assert.match(lines.join('\n'), /Usage:/)
+      const help = lines.join('\n')
+      assert.match(help, /Usage:/)
+      assert.match(help, /"serve", "port", and "routes"/)
       reportCliFailure(new Error('boom'))
       reportCliFailure('plain')
       assert.match(lines.join('\n'), /swagger-seed-codegen failed: boom/)

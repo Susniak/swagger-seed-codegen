@@ -1,6 +1,6 @@
 {
   "name": "swagger-seed-codegen",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "description": "Generate deterministic JSON seed data from an OpenAPI 3 or Swagger 2 document, and serve those files over HTTP.",
   "license": "MIT",
   "repository": {
@@ -45,7 +45,7 @@
     "dev": "tsx watch src/index.ts",
     "build": "tsc && tsc-alias",
     "start": "node dist/index.js",
-    "test": "tsx --test test/**/*.test.ts",
+    "test": "tsx --test test/*.test.ts",
     "prepublishOnly": "npm test && npm run build",
     "lint": "eslint .",
     "format": "prettier --write .",

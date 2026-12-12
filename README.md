@@ -4,7 +4,7 @@ Generate deterministic JSON seed data for a mock database from an OpenAPI 3 or S
 
 Point it at a spec. It writes `db.json` (one array per resource, ready for [json-server](https://github.com/typicode/json-server)), one `collections/<name>.json` file, and `manifest.json`. The same spec and the same `seed` rewrite the same bytes. There is no timestamp. After generation your app does not import this package: keep the generator as a dev dependency, commit the JSON or regenerate it in CI, and point the mock server at `db.json`.
 
-Version **0.0.3**. Node.js 20 or newer runs the generator. The package is [MIT](./LICENSE) licensed and ESM-only. Changes are listed in [CHANGELOG.md](./CHANGELOG.md).
+Version **0.0.4**. Node.js 20 or newer runs the generator. The package is [MIT](./LICENSE) licensed and ESM-only. Changes are listed in [CHANGELOG.md](./CHANGELOG.md).
 
 The generator reads a local spec file or fetches an `http`/`https` URL you set. It writes only inside `outDir`. It does not run on install. Importing the package does not touch the network or the output directory.
 
@@ -323,7 +323,7 @@ src/seeds/
 
 The same document, `seed`, `count`, and `counts` rewrite the same bytes. A field keeps its value when a sibling property is added or removed, because the draw uses that field's path. Integer primary keys stay on `1..count` or `minimum + index` when the seed changes.
 
-An unchanged spec keeps the same collection names and the same `db.json`, `collections/<name>.json`, and `manifest.json` layout. An object at nesting level 9 stays `{}`. `servers` stays ignored, so a mock route stays `GET /<collection>`. A schema plural stays mechanical, so `Person` stays `persons`. The config keys and CLI flags in this document keep their meaning. A compatible release may accept a spec that used to stop, or add an optional config key whose omission preserves today's behavior. Changing the bytes, the collection names, a config key, or a CLI flag for input that already generates is a breaking change.
+An unchanged spec keeps the same collection names and the same `db.json`, `collections/<name>.json`, and `manifest.json` layout. An object at nesting level 9 stays `{}`. `servers` stays ignored, so a mock route stays `GET /<collection>`. A schema plural stays mechanical, so `Person` stays `persons`. The config keys and CLI flags in this document keep their meaning. Log lines from `runGenerate` and `serveMocks` are for a person running the command. Their wording is not part of the stable contract. A compatible release may accept a spec that used to stop, or add an optional config key whose omission preserves today's behavior. Changing the bytes, the collection names, a config key, or a CLI flag for input that already generates is a breaking change.
 
 ## Serve the mocks
 
