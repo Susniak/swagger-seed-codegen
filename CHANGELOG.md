@@ -2,6 +2,14 @@
 
 All notable changes to this package are documented in this file.
 
+## [0.0.3] - 2026-12-12
+
+### Added
+
+- Document and test that an object nested nine levels under a row is `{}`. Levels 1 through 8 keep their properties.
+- Document and test that `servers` is ignored, so a mount path such as `/api/v3` leaves `GET /pets` in place.
+- Document and test the mechanical English plural. `Person` becomes `persons` and `Child` becomes `childs`.
+
 ## [0.0.2] - 2026-12-11
 
 ### Added

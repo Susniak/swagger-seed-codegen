@@ -4,7 +4,7 @@ Generate deterministic JSON seed data for a mock database from an OpenAPI 3 or S
 
 Point it at a spec. It writes `db.json` (one array per resource, ready for [json-server](https://github.com/typicode/json-server)), one `collections/<name>.json` file, and `manifest.json`. The same spec and the same `seed` rewrite the same bytes. There is no timestamp. After generation your app does not import this package: keep the generator as a dev dependency, commit the JSON or regenerate it in CI, and point the mock server at `db.json`.
 
-Version **0.0.2**. Node.js 20 or newer runs the generator. The package is [MIT](./LICENSE) licensed and ESM-only. Changes are listed in [CHANGELOG.md](./CHANGELOG.md).
+Version **0.0.3**. Node.js 20 or newer runs the generator. The package is [MIT](./LICENSE) licensed and ESM-only. Changes are listed in [CHANGELOG.md](./CHANGELOG.md).
 
 The generator reads a local spec file or fetches an `http`/`https` URL you set. It writes only inside `outDir`. It does not run on install. Importing the package does not touch the network or the output directory.
 
@@ -239,7 +239,11 @@ One schema becomes one collection. `/pets` and `/pet/{id}` share `Pet`. The name
 
 A path item `$ref` stops the run. External schema `$ref`s stop the run. A missing or cyclic local `$ref` stops the run.
 
+`servers` is ignored. The collection name comes from the path and the schema. A server URL of `/api/v3` does not turn `/pets` into `/api/v3/pets`.
+
 **From schemas.** When no path yields a collection, every object schema under `components.schemas` (Swagger `definitions`) becomes a collection. The name is the schema name with a lower-case first letter and a plural ending: `Pet` becomes `pets`, `Category` becomes `categories`. String enums are skipped. `manifest.json` records `"source": "schemas"` in that mode and `"source": "paths"` otherwise.
+
+The plural is mechanical. A name ending in `ch`, `sh`, `s`, `x`, or `z` gains `es`. A consonant plus `y` becomes `ies`. Every other name gains `s`. `Person` becomes `persons` and `Child` becomes `childs`. `people` and `children` are not used.
 
 Collection names are ASCII: a letter or digit, then letters, digits, `.`, `_`, or `-`, up to 128 characters. A collision appends the schema name.
 
@@ -262,6 +266,8 @@ Values are chosen in this order:
 `allOf` is merged. Keywords on the schema that contains `allOf` win. Local `$ref` targets `#/components/schemas/Name` and `#/definitions/Name`.
 
 Each value is drawn from the seed and that field's path, such as `pets[0].name`. Adding or removing a sibling property leaves the other values in place. Reordering properties changes their order inside the row, because that order follows the schema, and leaves the values in place.
+
+Nesting stops nine levels under the row. The row is level 0. Each property and each array item is one level deeper. A `$ref` and `allOf` stay on the current level. An object at level 9 or deeper is `{}`. Levels 1 through 8 keep every declared property.
 
 ### Primary key
 
@@ -317,7 +323,7 @@ src/seeds/
 
 The same document, `seed`, `count`, and `counts` rewrite the same bytes. A field keeps its value when a sibling property is added or removed, because the draw uses that field's path. Integer primary keys stay on `1..count` or `minimum + index` when the seed changes.
 
-An unchanged spec keeps the same collection names and the same `db.json`, `collections/<name>.json`, and `manifest.json` layout. The config keys and CLI flags in this document keep their meaning. A compatible release may accept a spec that used to stop, or add an optional config key whose omission preserves today's behavior. Changing the bytes, the collection names, a config key, or a CLI flag for input that already generates is a breaking change.
+An unchanged spec keeps the same collection names and the same `db.json`, `collections/<name>.json`, and `manifest.json` layout. An object at nesting level 9 stays `{}`. `servers` stays ignored, so a mock route stays `GET /<collection>`. A schema plural stays mechanical, so `Person` stays `persons`. The config keys and CLI flags in this document keep their meaning. A compatible release may accept a spec that used to stop, or add an optional config key whose omission preserves today's behavior. Changing the bytes, the collection names, a config key, or a CLI flag for input that already generates is a breaking change.
 
 ## Serve the mocks
 
@@ -325,7 +331,7 @@ An unchanged spec keeps the same collection names and the same `db.json`, `colle
 
 The process stays running. Each `GET` returns one JSON file. The server is one route. The path is looked up in a map, and the map points at a file inside `outDir`. A query string is ignored. The response is the whole file. `/pets/1` is not a row lookup.
 
-With no `routes` entries, the map comes from `manifest.json`. Each collection `name` is served at `GET /<name>` from `collections/<name>.json`. A trailing slash is the same path. When `manifest.json` is missing, every safe `collections/*.json` file is served the same way.
+With no `routes` entries, the map comes from `manifest.json`. Each collection `name` is served at `GET /<name>` from `collections/<name>.json`. A trailing slash is the same path. When `manifest.json` is missing, every safe `collections/*.json` file is served the same way. The OpenAPI `servers` array is not applied, so `GET /pets` stays `GET /pets` when the document mounts the API at `/api/v3`.
 
 `GET http://127.0.0.1:3000/pets` returns the bytes of `collections/pets.json` with `Content-Type: application/json`. A path that is not in the map returns `404` and `{ "error": "No mock for this route" }`. Any method other than `GET` or `HEAD` returns `405`. `OPTIONS` returns `204`. Responses send `Access-Control-Allow-Origin: *`, so a browser on another origin can read them. The command prints the URL it bound and each path.
 
