@@ -4,7 +4,7 @@ Generate deterministic JSON seed data for a mock database from an OpenAPI 3 or S
 
 Point it at a spec. It writes `db.json` (one array per resource, ready for [json-server](https://github.com/typicode/json-server)), one `collections/<name>.json` file, and `manifest.json`. The same spec and the same `seed` rewrite the same bytes. There is no timestamp. After generation your app does not import this package: keep the generator as a dev dependency, commit the JSON or regenerate it in CI, and point the mock server at `db.json`.
 
-Version **0.0.4**. Node.js 20 or newer runs the generator. The package is [MIT](./LICENSE) licensed and ESM-only. Changes are listed in [CHANGELOG.md](./CHANGELOG.md).
+Version **1.0.0**. Node.js 20 or newer runs the generator. The package is [MIT](./LICENSE) licensed and ESM-only. Changes are listed in [CHANGELOG.md](./CHANGELOG.md).
 
 The generator reads a local spec file or fetches an `http`/`https` URL you set. It writes only inside `outDir`. It does not run on install. Importing the package does not touch the network or the output directory.
 
@@ -263,7 +263,9 @@ Values are chosen in this order:
 8. `format`, then a name hint, then a value of the schema's `type`.
 9. `example`, then `default`, for a schema that has no type and no other generator. A `pattern` with a string `example` uses that example so the value can satisfy the pattern. A `pattern` without an example is not enforced.
 
-`allOf` is merged. Keywords on the schema that contains `allOf` win. Local `$ref` targets `#/components/schemas/Name` and `#/definitions/Name`.
+`allOf` is merged. Keywords on the schema that contains `allOf` win. A keyword that appears only on a branch stays. Local `$ref` targets `#/components/schemas/Name` and `#/definitions/Name`.
+
+`not`, `if`, `then`, `else`, and `prefixItems` are ignored. The draw still uses the rules above. An array still uses `items`, `minItems`, and `maxItems`. `prefixItems` does not insert a leading value.
 
 Each value is drawn from the seed and that field's path, such as `pets[0].name`. Adding or removing a sibling property leaves the other values in place. Reordering properties changes their order inside the row, because that order follows the schema, and leaves the values in place.
 
@@ -323,7 +325,7 @@ src/seeds/
 
 The same document, `seed`, `count`, and `counts` rewrite the same bytes. A field keeps its value when a sibling property is added or removed, because the draw uses that field's path. Integer primary keys stay on `1..count` or `minimum + index` when the seed changes.
 
-An unchanged spec keeps the same collection names and the same `db.json`, `collections/<name>.json`, and `manifest.json` layout. An object at nesting level 9 stays `{}`. `servers` stays ignored, so a mock route stays `GET /<collection>`. A schema plural stays mechanical, so `Person` stays `persons`. The config keys and CLI flags in this document keep their meaning. Log lines from `runGenerate` and `serveMocks` are for a person running the command. Their wording is not part of the stable contract. A compatible release may accept a spec that used to stop, or add an optional config key whose omission preserves today's behavior. Changing the bytes, the collection names, a config key, or a CLI flag for input that already generates is a breaking change.
+An unchanged spec keeps the same collection names and the same `db.json`, `collections/<name>.json`, and `manifest.json` layout. An object at nesting level 9 stays `{}`. `servers` stays ignored, so a mock route stays `GET /<collection>`. A schema plural stays mechanical, so `Person` stays `persons`. `not`, `if`, `then`, `else`, and `prefixItems` stay ignored, so adding them to a schema that already generates keeps the same bytes. The config keys and CLI flags in this document keep their meaning. Log lines from `runGenerate` and `serveMocks` are for a person running the command. Their wording is not part of the stable contract. A compatible release may accept a spec that used to stop, or add an optional config key whose omission preserves today's behavior. Changing the bytes, the collection names, a config key, or a CLI flag for input that already generates is a breaking change.
 
 ## Serve the mocks
 

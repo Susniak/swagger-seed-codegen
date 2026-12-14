@@ -2,6 +2,18 @@
 
 All notable changes to this package are documented in this file.
 
+## [1.0.0] - 2026-12-14
+
+### Added
+
+- Pin null draws for seed 1 and 64 rows. A `nullable` string and a `type` that includes `null` keep the same null positions. The collection row itself stays an object.
+- Pin `allOf`: keywords on the schema that contains `allOf` win, and a property that exists only on a branch stays.
+- Pin composition order: `discriminator.mapping`, then `oneOf`, then `anyOf`.
+
+### Changed
+
+- Document that `not`, `if`, `then`, `else`, and `prefixItems` are ignored. Adding them to a schema that already generates keeps the same bytes.
+
 ## [0.0.4] - 2026-12-12
 
 ### Fixed

@@ -130,6 +130,67 @@ describe('contract rules', () => {
       await rm(root, { recursive: true, force: true })
     }
   })
+
+  it('draws null on the pinned rows and keeps the collection row itself', () => {
+    const db = readDb(generateSeedFiles(notesDocument(), { seed: 1, count: 64, counts: {} }))
+    const notes = db.notes
+    assert.ok(notes)
+    assert.equal(notes.length, 64)
+    for (const [index, note] of notes.entries()) {
+      assert.equal(typeof note, 'object')
+      assert.equal(note.id, index + 1)
+      assert.equal(typeof note.plain, 'string')
+      if (note.nickname !== null) {
+        assert.equal(typeof note.nickname, 'string')
+      }
+      if (note.title !== null) {
+        assert.equal(typeof note.title, 'string')
+      }
+    }
+    assert.deepEqual(
+      nullIndexes(notes, 'nickname'),
+      [14, 16, 19, 25, 28, 29, 33, 36, 38, 42, 44, 52, 54],
+    )
+    assert.deepEqual(nullIndexes(notes, 'title'), [10, 13, 16, 19, 21, 27, 30, 33, 62])
+  })
+
+  it('lets keywords on the schema that contains allOf win, then discriminator, oneOf, and anyOf', () => {
+    const db = readDb(generateSeedFiles(widgetDocument(false), { seed: 1, count: 2, counts: {} }))
+    assert.deepEqual(Object.keys(db), ['widgets'])
+    assert.deepEqual(db.widgets, [
+      {
+        name: 'parent',
+        extra: 'from-branch',
+        id: 1,
+        code: 4,
+        span: 6,
+        pet: { meow: 'mew', kind: 'cat' },
+        exclusive: 'from-oneOf',
+        loose: 'from-anyOf-b',
+        tags: ['item', 'item'],
+      },
+      {
+        name: 'parent',
+        extra: 'from-branch',
+        id: 2,
+        code: 4,
+        span: 6,
+        pet: { bark: 'woof', kind: 'dog' },
+        exclusive: 'from-oneOf-b',
+        loose: 'from-anyOf-b',
+        tags: ['item', 'item'],
+      },
+    ])
+  })
+
+  it('ignores not, if, then, else, and prefixItems', () => {
+    const plain = generateSeedFiles(widgetDocument(false), { seed: 1, count: 2, counts: {} })
+    const ignored = generateSeedFiles(widgetDocument(true), { seed: 1, count: 2, counts: {} })
+    assert.deepEqual(
+      ignored.map((file) => [file.relativePath, file.contents]),
+      plain.map((file) => [file.relativePath, file.contents]),
+    )
+  })
 })
 
 /** `levelsBelow` objects sit under this one. Level 9 under the row is the empty object. */
@@ -150,4 +211,145 @@ function readDb(files: { relativePath: string; contents: string }[]): Record<str
   const db = files.find((file) => file.relativePath === 'db.json')
   assert.ok(db)
   return JSON.parse(db.contents) as Record<string, Row[]>
+}
+
+function nullIndexes(rows: Row[], key: string): number[] {
+  return rows.flatMap((row, index) => (row[key] === null ? [index] : []))
+}
+
+function notesDocument() {
+  return parseOpenApiDocument(
+    JSON.stringify({
+      openapi: '3.0.3',
+      info: { title: 'Notes', version: '1' },
+      paths: {
+        '/notes': {
+          get: {
+            responses: {
+              '200': {
+                description: 'list',
+                content: {
+                  'application/json': {
+                    schema: { type: 'array', items: { $ref: '#/components/schemas/Note' } },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      components: {
+        schemas: {
+          Note: {
+            type: 'object',
+            nullable: true,
+            properties: {
+              id: { type: 'integer' },
+              nickname: { type: 'string', nullable: true },
+              title: { type: ['string', 'null'] },
+              plain: { type: 'string' },
+            },
+          },
+        },
+      },
+    }),
+  )
+}
+
+function widgetDocument(ignoredKeywords: boolean) {
+  const name: Record<string, unknown> = { const: 'parent' }
+  const tags: Record<string, unknown> = {
+    type: 'array',
+    minItems: 2,
+    maxItems: 2,
+    items: { const: 'item' },
+  }
+  if (ignoredKeywords) {
+    name.not = { const: 'parent' }
+    name.if = { const: 'parent' }
+    name.then = { const: 'then' }
+    name.else = { const: 'else' }
+    tags.prefixItems = [{ const: 'prefix' }]
+    tags.not = { const: 'item' }
+    tags.if = { type: 'array' }
+    tags.then = { maxItems: 0 }
+    tags.else = { const: 'else' }
+  }
+
+  return parseOpenApiDocument(
+    JSON.stringify({
+      openapi: '3.0.3',
+      info: { title: 'Choices', version: '1' },
+      paths: {
+        '/widgets': {
+          get: {
+            responses: {
+              '200': {
+                description: 'list',
+                content: {
+                  'application/json': {
+                    schema: { type: 'array', items: { $ref: '#/components/schemas/Widget' } },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      components: {
+        schemas: {
+          Widget: {
+            allOf: [
+              {
+                type: 'string',
+                properties: {
+                  name: { const: 'branch-name' },
+                  extra: { const: 'from-branch' },
+                },
+              },
+            ],
+            type: 'object',
+            properties: {
+              id: { type: 'integer' },
+              name,
+              code: {
+                allOf: [{ type: 'string', const: 'branch', minimum: 1, maximum: 1 }],
+                type: 'integer',
+                const: 4,
+                minimum: 9,
+                maximum: 9,
+              },
+              span: {
+                allOf: [{ type: 'string', minLength: 8 }],
+                type: 'integer',
+                minimum: 6,
+                maximum: 6,
+              },
+              pet: {
+                discriminator: {
+                  propertyName: 'kind',
+                  mapping: {
+                    dog: '#/components/schemas/Dog',
+                    cat: '#/components/schemas/Cat',
+                  },
+                },
+                oneOf: [{ type: 'object', properties: { source: { const: 'oneOf' } } }],
+                anyOf: [{ type: 'object', properties: { source: { const: 'anyOf' } } }],
+              },
+              exclusive: {
+                oneOf: [{ const: 'from-oneOf' }, { const: 'from-oneOf-b' }],
+                anyOf: [{ const: 'from-anyOf' }, { const: 'from-anyOf-b' }],
+              },
+              loose: {
+                anyOf: [{ const: 'from-anyOf' }, { const: 'from-anyOf-b' }],
+              },
+              tags,
+            },
+          },
+          Dog: { type: 'object', properties: { bark: { const: 'woof' } } },
+          Cat: { type: 'object', properties: { meow: { const: 'mew' } } },
+        },
+      },
+    }),
+  )
 }
