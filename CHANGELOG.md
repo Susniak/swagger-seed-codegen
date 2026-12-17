@@ -2,6 +2,16 @@
 
 All notable changes to this package are documented in this file.
 
+## [1.0.1] - 2026-12-17
+
+### Fixed
+
+- Honor exclusive numeric bounds. `exclusiveMinimum: false` stays inclusive. A looser exclusive bound no longer replaces a tighter minimum or maximum. A fractional exclusive bound on an integer uses the next integer that still satisfies it.
+- Decode a schema or response `$ref` by percent-decoding the JSON pointer token first, then replacing `~1` and `~0`.
+- Keep an `HTTP://` or `HTTPS://` input as a URL.
+- Decode percent-escapes in a mock route, so `/%6Eotes` is the same path as `/notes`.
+- Refuse a mock file whose real path leaves the output directory, including a symlink.
+
 ## [1.0.0] - 2026-12-14
 
 ### Added

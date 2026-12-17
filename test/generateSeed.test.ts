@@ -396,7 +396,89 @@ describe('generateSeedFiles', () => {
       /exceeds maximum/,
     )
   })
+
+  it('keeps the tighter numeric bound and treats exclusive false as inclusive', () => {
+    const db = readDb(
+      generateSeedFiles(
+        parseOpenApiDocument(
+          JSON.stringify(
+            widgetSpec({
+              id: { type: 'integer', minimum: 10, exclusiveMinimum: 1 },
+              score: { type: 'integer', exclusiveMinimum: 5.2, maximum: 6 },
+              cap: { type: 'integer', minimum: 5, exclusiveMaximum: 5.2 },
+              price: { type: 'number', minimum: 0, maximum: 0, exclusiveMinimum: false },
+              total: { type: 'number', minimum: 5, maximum: 5, exclusiveMinimum: 1 },
+              age: { type: 'integer', exclusiveMinimum: false },
+              label: { $ref: '#/components/schemas/A%7E0B' },
+              group: { $ref: '#/components/schemas/A%7E1B' },
+            }),
+          ),
+        ),
+        { seed: 1, count: 1, counts: {} },
+      ),
+    )
+    const row = db.widgets?.[0]
+    assert.equal(row?.id, 10)
+    assert.equal(row?.score, 6)
+    assert.equal(row?.cap, 5)
+    assert.equal(row?.price, 0)
+    assert.equal(row?.total, 5)
+    assert.equal(row?.label, 'tilde')
+    assert.equal(row?.group, 'slash')
+    const age = row?.age
+    assert.equal(typeof age, 'number')
+    assert.ok(typeof age === 'number' && age >= 18 && age <= 80)
+  })
+
+  it('starts an integer primary key just above an exclusive minimum', () => {
+    const db = readDb(
+      generateSeedFiles(
+        parseOpenApiDocument(
+          JSON.stringify(
+            widgetSpec({
+              id: { type: 'integer', minimum: 10, exclusiveMinimum: true },
+            }),
+          ),
+        ),
+        { seed: 1, count: 2, counts: {} },
+      ),
+    )
+    assert.deepEqual(
+      db.widgets.map((row) => row.id),
+      [11, 12],
+    )
+  })
 })
+
+function widgetSpec(properties: Record<string, unknown>): Record<string, unknown> {
+  return {
+    openapi: '3.1.0',
+    info: { title: 'Bounds', version: '1' },
+    paths: {
+      '/widgets': {
+        get: {
+          responses: {
+            '200': {
+              description: 'list',
+              content: {
+                'application/json': {
+                  schema: { type: 'array', items: { $ref: '#/components/schemas/Widget' } },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+    components: {
+      schemas: {
+        Widget: { type: 'object', properties },
+        'A~B': { type: 'string', const: 'tilde' },
+        'A/B': { type: 'string', const: 'slash' },
+      },
+    },
+  }
+}
 
 function file(files: { relativePath: string; contents: string }[], relativePath: string): string {
   const match = files.find((entry) => entry.relativePath === relativePath)

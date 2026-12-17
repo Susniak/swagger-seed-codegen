@@ -1,8 +1,8 @@
-import { access, readdir, readFile } from 'node:fs/promises'
+import { readdir, readFile, realpath, stat } from 'node:fs/promises'
 import path from 'node:path'
 
 import { isSafeCollectionName } from '@/generate/names.js'
-import { resolveInsideDirectory } from '@/generate/resolveInsideDirectory.js'
+import { isInsideDirectory, resolveInsideDirectory } from '@/generate/resolveInsideDirectory.js'
 import { isRecord } from '@/parse/isRecord.js'
 import { assertMockFile, normalizeMockRoute } from '@/serve/mockRoute.js'
 
@@ -15,7 +15,7 @@ export async function loadMockRoutes(
   outDir: string,
   routes: Record<string, string> | undefined,
 ): Promise<Map<string, string>> {
-  const root = path.resolve(outDir)
+  const root = await resolveOutputRoot(outDir)
   if (routes !== undefined && Object.keys(routes).length > 0) {
     return await bindRoutes(root, routes)
   }
@@ -131,14 +131,43 @@ async function bindRoutes(
     }
     const relative = assertMockFile(routes[key], route)
     const absolute = resolveInsideDirectory(root, relative)
+    let realFile: string
     try {
-      await access(absolute)
-    } catch {
-      throw new Error(`Mock file not found: ${absolute}`)
+      realFile = await realpath(absolute)
+    } catch (error) {
+      if (isEnoent(error)) {
+        throw new Error(`Mock file not found: ${absolute}`)
+      }
+      throw error
     }
-    map.set(route, absolute)
+    const info = await stat(realFile)
+    if (!info.isFile()) {
+      throw new Error(`Mock file must be a JSON file inside the output directory: ${relative}`)
+    }
+    if (!isInsideDirectory(root, realFile)) {
+      throw new Error(`Mock file must stay inside the output directory: ${relative}`)
+    }
+    map.set(route, realFile)
   }
   return map
+}
+
+async function resolveOutputRoot(outDir: string): Promise<string> {
+  const resolved = path.resolve(outDir)
+  let real: string
+  try {
+    real = await realpath(resolved)
+  } catch (error) {
+    if (isEnoent(error)) {
+      return resolved
+    }
+    throw error
+  }
+  const info = await stat(real)
+  if (!info.isDirectory()) {
+    throw new Error(`Output path is not a directory: ${resolved}`)
+  }
+  return real
 }
 
 function isEnoent(error: unknown): boolean {

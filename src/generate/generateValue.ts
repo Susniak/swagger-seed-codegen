@@ -379,8 +379,10 @@ function generateInteger(schema: JsonSchema, ctx: GenerateContext, random: Rando
   if (
     min === undefined &&
     max === undefined &&
-    schema.exclusiveMinimum === undefined &&
-    schema.exclusiveMaximum === undefined
+    schema.exclusiveMinimum !== true &&
+    typeof schema.exclusiveMinimum !== 'number' &&
+    schema.exclusiveMaximum !== true &&
+    typeof schema.exclusiveMaximum !== 'number'
   ) {
     const leaf = pointerLeaf(ctx.pointer)
     if (leaf === 'age') {
@@ -411,14 +413,9 @@ function generateNumber(schema: JsonSchema, ctx: GenerateContext, random: Random
     throw new Error(`${ctx.pointer} multipleOf must be greater than 0`)
   }
   const step = schema.multipleOf ?? 0.01
-  let min = typeof schema.minimum === 'number' ? schema.minimum : undefined
-  let max = typeof schema.maximum === 'number' ? schema.maximum : undefined
-  if (typeof schema.exclusiveMinimum === 'number') {
-    min = schema.exclusiveMinimum
-  }
-  if (typeof schema.exclusiveMaximum === 'number') {
-    max = schema.exclusiveMaximum
-  }
+  const bounds = numberBounds(schema)
+  let min = bounds.min
+  let max = bounds.max
   const leaf = pointerLeaf(ctx.pointer).toLowerCase()
   if (
     min === undefined &&
@@ -434,10 +431,10 @@ function generateNumber(schema: JsonSchema, ctx: GenerateContext, random: Random
   if (max === undefined) {
     max = min + 1000
   }
-  if (schema.exclusiveMinimum !== undefined) {
+  if (bounds.minExclusive) {
     min += step
   }
-  if (schema.exclusiveMaximum !== undefined) {
+  if (bounds.maxExclusive) {
     max -= step
   }
   if (min > max) {
@@ -612,25 +609,48 @@ function allowsNull(schema: JsonSchema): boolean {
 }
 
 function integerBounds(schema: JsonSchema): { min?: number; max?: number } {
-  let min = typeof schema.minimum === 'number' ? schema.minimum : undefined
-  let max = typeof schema.maximum === 'number' ? schema.maximum : undefined
-  if (typeof schema.exclusiveMinimum === 'number') {
-    min = schema.exclusiveMinimum + 1
-  } else if (schema.exclusiveMinimum === true && min !== undefined) {
+  let min = typeof schema.minimum === 'number' ? Math.ceil(schema.minimum) : undefined
+  let max = typeof schema.maximum === 'number' ? Math.floor(schema.maximum) : undefined
+  if (schema.exclusiveMinimum === true && min !== undefined && min === schema.minimum) {
     min += 1
   }
-  if (typeof schema.exclusiveMaximum === 'number') {
-    max = schema.exclusiveMaximum - 1
-  } else if (schema.exclusiveMaximum === true && max !== undefined) {
+  if (schema.exclusiveMaximum === true && max !== undefined && max === schema.maximum) {
     max -= 1
   }
-  if (min !== undefined) {
-    min = Math.ceil(min)
+  if (typeof schema.exclusiveMinimum === 'number') {
+    const exclusive = Math.floor(schema.exclusiveMinimum) + 1
+    min = min === undefined ? exclusive : Math.max(min, exclusive)
   }
-  if (max !== undefined) {
-    max = Math.floor(max)
+  if (typeof schema.exclusiveMaximum === 'number') {
+    const exclusive = Math.ceil(schema.exclusiveMaximum) - 1
+    max = max === undefined ? exclusive : Math.min(max, exclusive)
   }
   return { min, max }
+}
+
+function numberBounds(schema: JsonSchema): {
+  min?: number
+  max?: number
+  minExclusive: boolean
+  maxExclusive: boolean
+} {
+  let min = typeof schema.minimum === 'number' ? schema.minimum : undefined
+  let max = typeof schema.maximum === 'number' ? schema.maximum : undefined
+  let minExclusive = schema.exclusiveMinimum === true
+  let maxExclusive = schema.exclusiveMaximum === true
+  if (typeof schema.exclusiveMinimum === 'number') {
+    if (min === undefined || schema.exclusiveMinimum >= min) {
+      min = schema.exclusiveMinimum
+      minExclusive = true
+    }
+  }
+  if (typeof schema.exclusiveMaximum === 'number') {
+    if (max === undefined || schema.exclusiveMaximum <= max) {
+      max = schema.exclusiveMaximum
+      maxExclusive = true
+    }
+  }
+  return { min, max, minExclusive, maxExclusive }
 }
 
 function randomOnGrid(

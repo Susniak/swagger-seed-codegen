@@ -2,7 +2,7 @@ import path from 'node:path'
 
 /**
  * Canonical URL path for a mock file.
- * A trailing slash is removed. `.` and `..` segments are rejected.
+ * A trailing slash is removed, percent-escapes are decoded, and `.` and `..` segments are rejected.
  */
 export function normalizeMockRoute(route: string): string {
   if (route.includes('\0') || route.includes('\\') || route.includes('?') || route.includes('#')) {
@@ -18,6 +18,7 @@ export function normalizeMockRoute(route: string): string {
     throw new Error(`Mock route is not a stable path: ${route}`)
   }
 
+  const decodedSegments: string[] = []
   for (let index = 1; index < segments.length; index += 1) {
     const segment = segments[index]
     if (segment === undefined || segment === '' || segment === '.' || segment === '..') {
@@ -35,13 +36,16 @@ export function normalizeMockRoute(route: string): string {
       decoded === '..' ||
       decoded.includes('/') ||
       decoded.includes('\\') ||
-      decoded.includes('\0')
+      decoded.includes('\0') ||
+      decoded.includes('?') ||
+      decoded.includes('#')
     ) {
       throw new Error(`Mock route is not a stable path: ${route}`)
     }
+    decodedSegments.push(decoded)
   }
 
-  return trimmed
+  return `/${decodedSegments.join('/')}`
 }
 
 /**

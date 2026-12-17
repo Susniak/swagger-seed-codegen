@@ -65,6 +65,12 @@ describe('loadGeneratorConfig', () => {
     assert.equal(absolute.input, 'https://example.com/openapi.json')
     assert.equal(absolute.outDir, path.join(root, 'absolute-out'))
     assert.equal(absolute.seed, 4)
+
+    const upperScheme = await loadGeneratorConfig({
+      cwd: root,
+      input: 'HTTP://example.com/openapi.json',
+    })
+    assert.equal(upperScheme.input, 'HTTP://example.com/openapi.json')
   })
 
   it('uses built-in defaults when no config file exists', async () => {

@@ -22,5 +22,11 @@ export function responseRefName(ref: string): string | undefined {
 }
 
 function decodeJsonPointerToken(token: string): string {
-  return decodeURIComponent(token.replaceAll('~1', '/').replaceAll('~0', '~'))
+  let decoded: string
+  try {
+    decoded = decodeURIComponent(token)
+  } catch {
+    throw new Error(`Invalid $ref escape: ${token}`)
+  }
+  return decoded.replaceAll('~1', '/').replaceAll('~0', '~')
 }

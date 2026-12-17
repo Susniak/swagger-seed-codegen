@@ -4,7 +4,7 @@ Generate deterministic JSON seed data for a mock database from an OpenAPI 3 or S
 
 Point it at a spec. It writes `db.json` (one array per resource, ready for [json-server](https://github.com/typicode/json-server)), one `collections/<name>.json` file, and `manifest.json`. The same spec and the same `seed` rewrite the same bytes. There is no timestamp. After generation your app does not import this package: keep the generator as a dev dependency, commit the JSON or regenerate it in CI, and point the mock server at `db.json`.
 
-Version **1.0.0**. Node.js 20 or newer runs the generator. The package is [MIT](./LICENSE) licensed and ESM-only. Changes are listed in [CHANGELOG.md](./CHANGELOG.md).
+Version **1.0.1**. Node.js 20 or newer runs the generator. The package is [MIT](./LICENSE) licensed and ESM-only. Changes are listed in [CHANGELOG.md](./CHANGELOG.md).
 
 The generator reads a local spec file or fetches an `http`/`https` URL you set. It writes only inside `outDir`. It does not run on install. Importing the package does not touch the network or the output directory.
 

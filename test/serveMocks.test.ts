@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { access, mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { access, mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { describe, it } from 'node:test'
@@ -99,6 +99,37 @@ describe('serveMocks', () => {
 
       const automatic = await fetch(`${server.url}/notes`)
       assert.equal(automatic.status, 404)
+    } finally {
+      await server?.close()
+      await rm(root, { recursive: true, force: true })
+    }
+  })
+
+  it('decodes a percent-encoded route and refuses a symlink that leaves the output directory', async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), 'seed-serve-escape-'))
+    const outDir = path.join(root, 'seeds')
+    let server: MockServer | undefined
+    try {
+      await mkdir(path.join(outDir, 'collections'), { recursive: true })
+      await writeFile(path.join(outDir, 'collections', 'notes.json'), '[{"id":1}]\n')
+      server = await serveMocks(outDir, {
+        port: 0,
+        routes: { '/%6Eotes': 'collections/notes.json' },
+      })
+      const decoded = await fetch(`${server.url}/notes`)
+      assert.equal(decoded.status, 200)
+      const encoded = await fetch(`${server.url}/%6Eotes`)
+      assert.equal(encoded.status, 200)
+      await server.close()
+      server = undefined
+
+      const outside = path.join(root, 'secret.json')
+      await writeFile(outside, '{"secret":true}\n')
+      await symlink(outside, path.join(outDir, 'collections', 'secret.json'))
+      await assert.rejects(
+        () => serveMocks(outDir, { port: 0, routes: { '/secret': 'collections/secret.json' } }),
+        /output directory/,
+      )
     } finally {
       await server?.close()
       await rm(root, { recursive: true, force: true })

@@ -272,7 +272,7 @@ function firstDefinedBoolean(...values: Array<boolean | undefined>): boolean {
 }
 
 function resolveLocation(value: string, baseDir: string): string {
-  if (value.startsWith('http://') || value.startsWith('https://') || path.isAbsolute(value)) {
+  if (/^https?:\/\//i.test(value) || path.isAbsolute(value)) {
     return value
   }
   return path.resolve(baseDir, value)

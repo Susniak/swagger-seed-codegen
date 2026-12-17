@@ -1,6 +1,6 @@
 {
   "name": "swagger-seed-codegen",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Generate deterministic JSON seed data from an OpenAPI 3 or Swagger 2 document, and serve those files over HTTP.",
   "license": "MIT",
   "repository": {

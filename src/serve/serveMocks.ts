@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises'
+import { readFile, realpath } from 'node:fs/promises'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import path from 'node:path'
 
@@ -38,6 +38,7 @@ export async function serveMocks(
   }
 
   const routes = await loadMockRoutes(outDir, options.routes)
+  const root = await realpath(path.resolve(outDir))
   const server = createServer((request, response) => {
     void respondWithMock(request, response, routes).catch(() => {
       if (response.headersSent || response.writableEnded) {
@@ -57,7 +58,6 @@ export async function serveMocks(
 
   const actualPort = address.port
   const url = `http://127.0.0.1:${actualPort}`
-  const root = path.resolve(outDir)
   console.log(`Serving mocks at ${url}`)
   for (const [route, file] of routes) {
     const relative = path.relative(root, file).split(path.sep).join('/')
