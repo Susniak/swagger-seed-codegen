@@ -16,9 +16,11 @@ export type ServeMocksOptions = {
   routes?: Record<string, string>
 }
 
+const loopbackHost = '127.0.0.1'
+
 export type MockServer = {
   port: number
-  /** `http://127.0.0.1:<port>` */
+  /** Loopback origin of this server, including the bound port. */
   url: string
   close: () => Promise<void>
 }
@@ -57,7 +59,7 @@ export async function serveMocks(
   }
 
   const actualPort = address.port
-  const url = `http://127.0.0.1:${actualPort}`
+  const url = loopbackOrigin(actualPort)
   console.log(`Serving mocks at ${url}`)
   for (const [route, file] of routes) {
     const relative = path.relative(root, file).split(path.sep).join('/')
@@ -120,7 +122,7 @@ async function respondWithMock(
 /** Pathname without the query string. An unusable URL does not match a file. */
 function requestPath(request: IncomingMessage): string {
   try {
-    return new URL(request.url ?? '/', 'http://127.0.0.1').pathname
+    return new URL(request.url ?? '/', loopbackOrigin()).pathname
   } catch {
     return '/'
   }
@@ -138,6 +140,12 @@ function sendJson(response: ServerResponse, status: number, body: unknown, metho
   response.end(payload)
 }
 
+/** Origin on the loopback address. A port makes the URL the server prints and returns. */
+function loopbackOrigin(port?: number): string {
+  const origin = `http://${loopbackHost}`
+  return port === undefined ? origin : `${origin}:${port}`
+}
+
 function listen(server: Server, port: number): Promise<void> {
   return new Promise((resolve, reject) => {
     const onError = (error: Error) => {
@@ -150,7 +158,7 @@ function listen(server: Server, port: number): Promise<void> {
     }
     server.once('error', onError)
     server.once('listening', onListening)
-    server.listen(port, '127.0.0.1')
+    server.listen(port, loopbackHost)
   })
 }
 

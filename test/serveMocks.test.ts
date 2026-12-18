@@ -56,6 +56,7 @@ describe('serveMocks', () => {
       })
       const file = await readFile(path.join(outDir, 'collections', 'notes.json'))
       server = await serveMocks(outDir, { port: 0 })
+      assert.equal(server.url, `http://127.0.0.1:${server.port}`)
 
       const response = await fetch(`${server.url}/notes`)
       assert.equal(response.status, 200)

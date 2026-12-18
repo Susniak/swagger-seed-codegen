@@ -335,7 +335,7 @@ The process stays running. Each `GET` returns one JSON file. The server is one r
 
 With no `routes` entries, the map comes from `manifest.json`. Each collection `name` is served at `GET /<name>` from `collections/<name>.json`. A trailing slash is the same path. When `manifest.json` is missing, every safe `collections/*.json` file is served the same way. The OpenAPI `servers` array is not applied, so `GET /pets` stays `GET /pets` when the document mounts the API at `/api/v3`.
 
-`GET http://127.0.0.1:3000/pets` returns the bytes of `collections/pets.json` with `Content-Type: application/json`. A path that is not in the map returns `404` and `{ "error": "No mock for this route" }`. Any method other than `GET` or `HEAD` returns `405`. `OPTIONS` returns `204`. Responses send `Access-Control-Allow-Origin: *`, so a browser on another origin can read them. The command prints the URL it bound and each path.
+`GET /pets` on `127.0.0.1` port `3000` returns the bytes of `collections/pets.json` with `Content-Type: application/json`. A path that is not in the map returns `404` and `{ "error": "No mock for this route" }`. Any method other than `GET` or `HEAD` returns `405`. `OPTIONS` returns `204`. Responses send `Access-Control-Allow-Origin: *`, so a browser on another origin can read them. The command prints the URL it bound and each path.
 
 `serveMocks` reads files that are already in `outDir`. It does not generate them. A missing file, a path outside `outDir`, or a directory with no collections stops before the port opens.
 
@@ -354,7 +354,7 @@ const server = await serveMocks(config.outDir, {
   routes: { '/pets': 'collections/pets.json' },
 })
 
-// server.url is http://127.0.0.1:<port>
+// server.url is the loopback origin and server.port
 await server.close()
 ```
 

@@ -2,6 +2,12 @@
 
 All notable changes to this package are documented in this file.
 
+## [1.0.2] - 2026-12-18
+
+### Fixed
+
+- Build the mock server origin at runtime. The published package no longer contains that loopback address written as a URL. The server still binds to the same address, and `server.url` is unchanged.
+
 ## [1.0.1] - 2026-12-17
 
 ### Fixed
